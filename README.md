@@ -1,0 +1,156 @@
+# TaskFlow · 个人任务管理系统
+
+一个用来练手全栈开发的个人待办清单：浏览器里增删改查任务，数据落在 MySQL，关掉浏览器再打开数据还在。
+
+前后端分离，后端手写 SQL（不依赖 ORM），目的是把「一次请求从点击走到数据库再回来」的每一层都看清楚。
+
+| 层次 | 技术 |
+| --- | --- |
+| 前端 | Vue 3.5（`<script setup>`）· Vite 8 · Axios |
+| 后端 | Java 17 · Spring Boot 4.1 · Spring MVC · Spring JDBC（`JdbcTemplate`）· Bean Validation |
+| 数据库 | MySQL 8.0 · utf8mb4 |
+| 测试 | JUnit 5 · `@SpringBootTest` |
+
+## 功能
+
+- 任务列表，按创建时间正序
+- 新建任务（只填标题）
+- 勾选完成 / 取消完成
+- 修改标题（行内编辑）
+- 删除任务（二次确认）
+- 按「全部 / 未完成 / 已完成」筛选
+
+## 目录结构
+
+```text
+java_development/
+├── TaskFlow/
+│   ├── taskflow/                        # 后端
+│   │   ├── src/main/java/io/github/bcning/taskflow/
+│   │   │   ├── controller/              # REST 接口层：只做参数绑定和调用 Service
+│   │   │   ├── service/                 # 业务规则、事务边界
+│   │   │   ├── repository/              # JdbcTemplate + 手写参数化 SQL
+│   │   │   ├── entity/                  # 与 tasks 表一一对应
+│   │   │   ├── dto/                     # 请求体结构 + 校验注解
+│   │   │   └── exception/               # 自定义异常 + 全局异常处理
+│   │   ├── src/main/resources/
+│   │   │   ├── application.yml          # 公共配置（不含密码）
+│   │   │   └── application-local.yml.example
+│   │   ├── src/test/java/               # 单元 / 集成测试
+│   │   └── db/v1_init.sql               # 建库建表 + 示例数据
+│   └── frontend/                        # 前端
+│       └── src/
+│           ├── App.vue                  # 页面：表单、筛选、列表
+│           ├── components/TaskItem.vue  # 单条任务
+│           └── api/taskApi.js           # 唯一的接口出口
+└── TaskFlow文档/docs/TaskFlow开发第一版/  # 需求规格 / 系统设计 / 数据库设计 / ER 图
+```
+
+请求链路：浏览器 → Vite 代理 `/api` → `TaskController` → `TaskService` → `TaskRepository` → MySQL。
+
+## 快速开始
+
+### 环境要求
+
+| 依赖 | 版本 |
+| --- | --- |
+| JDK | 17+ |
+| Maven | 3.9+ |
+| MySQL | 8.0+ |
+| Node.js | `^20.19` 或 `>=22.12`（Vite 8 的要求） |
+
+### 1. 初始化数据库
+
+用 MySQL 客户端（IDEA 的 Database 面板、Navicat 或命令行）执行：
+
+```sql
+source TaskFlow/taskflow/db/v1_init.sql
+```
+
+脚本会创建 `taskflow` 库、`tasks` 表和 4 条示例数据。
+
+### 2. 配置数据库密码
+
+密码不放在仓库里。复制模板并填入你本机的密码：
+
+```powershell
+cd TaskFlow\taskflow\src\main\resources
+copy application-local.yml.example application-local.yml
+```
+
+`application-local.yml` 已被 `.gitignore` 排除，不会被提交；`application.yml` 通过 `spring.config.import` 加载它。
+
+### 3. 启动后端
+
+```powershell
+cd TaskFlow\taskflow
+mvn spring-boot:run
+```
+
+服务在 <http://localhost:8080>。验证一下：
+
+```powershell
+curl http://localhost:8080/api/tasks
+```
+
+### 4. 启动前端
+
+```powershell
+cd TaskFlow\frontend
+npm install
+npm run dev
+```
+
+打开 <http://localhost:5173>。Vite 已把 `/api` 代理到 `8080`，开发阶段不需要额外配置跨域。
+
+### 5. 跑测试
+
+```powershell
+cd TaskFlow\taskflow
+mvn test
+```
+
+测试是 `@SpringBootTest` 集成测试，**需要本地 MySQL 已启动且库已建好**；带 `@Transactional` 的用例会自动回滚，不会污染数据。
+
+## 接口一览
+
+| 方法 | 路径 | 说明 | 成功响应 |
+| --- | --- | --- | --- |
+| `GET` | `/api/tasks?status=all\|active\|completed` | 列表，`status` 缺省为 `all` | `200` + 数组 |
+| `GET` | `/api/tasks/{id}` | 单个任务 | `200` |
+| `POST` | `/api/tasks` | 创建，body `{"title":"..."}` | `201` + `Location` 头 |
+| `PUT` | `/api/tasks/{id}` | 改标题，body `{"title":"..."}` | `200` |
+| `PATCH` | `/api/tasks/{id}/status` | 改状态，body `{"completed":true}` | `200` |
+| `DELETE` | `/api/tasks/{id}` | 删除 | `204` |
+
+错误统一返回：
+
+```json
+{
+  "timestamp": "2026-10-28T10:20:00",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "任务标题不能为空",
+  "path": "/api/tasks"
+}
+```
+
+标题规则：去首尾空白后 1~200 个字符。校验做三层 —— 前端即时提示、后端 `@Valid` + Service 复校验、数据库 `CHECK` 约束兜底。
+
+## 设计文档
+
+写代码之前先定了接口契约和表结构，改代码前建议先读：
+
+- [需求规格说明书](TaskFlow文档/docs/TaskFlow开发第一版/requirements.md)
+- [系统设计说明书](TaskFlow文档/docs/TaskFlow开发第一版/system-design.md)
+- [数据库设计](TaskFlow文档/docs/TaskFlow开发第一版/database-design.md)
+
+## 已知限制
+
+第一版刻意做小，以下都**没有**实现，属于后续迭代方向：
+
+- 没有用户体系：单用户，无登录、无权限、无多租户隔离
+- 没有分页、搜索、自定义排序
+- 没有生产部署配置（前端 build 产物如何与后端同源托管尚未处理）
+- 没有 CI，没有数据库迁移工具（当前靠 `db/v1_init.sql` 手工执行）
+- 前端只有一个页面，未引入 Vue Router / Pinia；`App.vue` 承载了较多职责，待拆分
