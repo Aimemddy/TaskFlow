@@ -1,0 +1,52 @@
+/*
+ * 仅作用于 VS Code 的 Markdown 预览（由 .vscode/settings.json 引入）。
+ * 目的：让宽表格在窄面板中不再被硬挤成很多行，而是保持列宽并可横向滚动。
+ * 删除本文件或移除 settings.json 中的 markdown.styles 即可恢复默认样式。
+ */
+
+body {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 32px 64px;
+  line-height: 1.75;
+}
+
+body table {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 0.94em;
+}
+
+body th,
+body td {
+  padding: 7px 12px;
+  vertical-align: top;
+  border: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35));
+}
+
+body th {
+  white-space: nowrap;
+  background: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.08));
+}
+
+body td code,
+body th code {
+  white-space: nowrap;
+}
+
+body h2 {
+  margin-top: 2.2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.25));
+}
+
+body blockquote {
+  border-left: 3px solid var(--vscode-textLink-foreground, #4a90d9);
+  padding-left: 12px;
+  margin-left: 0;
+  opacity: 0.9;
+}

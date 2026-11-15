@@ -1,0 +1,96 @@
+:root {
+  --cream: #f7f2ea;
+  --surface: #fffdf9;
+  --surface-soft: #fbf6ef;
+  --apricot: #d99a78;
+  --apricot-deep: #b06b4c;
+  --apricot-wash: #fbf0e7;
+  --ink: #3e352f;
+  --ink-soft: #8c7e73;
+  --line: #eadfd3;
+  --line-strong: #d8c6b8;
+  --sage-wash: #eef2ea;
+  --danger: #a8513d;
+  --danger-wash: #fbede9;
+
+  --font-sans:
+    "Inter", "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+  --font-display:
+    "Fraunces", "Georgia", "Noto Serif SC", "Songti SC", serif;
+  --shadow: 0 30px 70px -38px rgba(92, 64, 47, 0.35);
+
+  color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--cream);
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background:
+    radial-gradient(
+      900px 620px at 8% -12%,
+      rgba(217, 154, 120, 0.26),
+      transparent 62%
+    ),
+    radial-gradient(
+      760px 520px at 102% 104%,
+      rgba(127, 143, 120, 0.16),
+      transparent 58%
+    ),
+    var(--cream);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+#app {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+}
+
+::selection {
+  background: rgba(217, 154, 120, 0.3);
+}
+
+@media (max-width: 560px) {
+  #app {
+    align-items: flex-start;
+    padding: 24px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

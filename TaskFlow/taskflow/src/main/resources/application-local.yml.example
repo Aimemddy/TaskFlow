@@ -1,0 +1,5 @@
+# 复制本文件为 application-local.yml（同目录），然后填入你本机的 MySQL 密码。
+# application-local.yml 已被 .gitignore 排除，不会提交；本示例文件可以提交。
+spring:
+  datasource:
+    password: "在这里填你的 MySQL 密码"
