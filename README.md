@@ -40,8 +40,15 @@ java_development/
 │   │   └── db/v1_init.sql               # 建库建表 + 示例数据
 │   └── frontend/                        # 前端
 │       └── src/
-│           ├── App.vue                  # 页面：表单、筛选、列表
-│           ├── components/TaskItem.vue  # 单条任务
+│           ├── App.vue                  # 应用外壳：只负责卡片容器
+│           ├── views/TaskListView.vue   # 页面：组合下面前四个组件
+│           ├── components/
+│           │   ├── TaskHeader.vue       # 标题与统计
+│           │   ├── TaskFilter.vue       # 全部 / 未完成 / 已完成
+│           │   ├── TaskList.vue         # 加载态 / 空态 / 列表
+│           │   ├── TaskForm.vue         # 新增任务
+│           │   └── TaskItem.vue         # 单条任务
+│           ├── composables/useTasks.js  # 数据、校验、增删改查
 │           └── api/taskApi.js           # 唯一的接口出口
 └── TaskFlow文档/docs/TaskFlow开发第一版/  # 需求规格 / 系统设计 / 数据库设计 / ER 图
 ```
@@ -153,4 +160,4 @@ mvn test
 - 没有分页、搜索、自定义排序
 - 没有生产部署配置（前端 build 产物如何与后端同源托管尚未处理）
 - 没有 CI，没有数据库迁移工具（当前靠 `db/v1_init.sql` 手工执行）
-- 前端只有一个页面，未引入 Vue Router / Pinia；`App.vue` 承载了较多职责，待拆分
+- 前端只有一个页面，未引入 Vue Router / Pinia（页面用 `views/TaskListView.vue` 组织，状态集中在 `composables/useTasks.js`）
