@@ -24,7 +24,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["toggle", "edit", "cancel", "save", "delete"]);
+const emit = defineEmits(["toggle", "edit", "cancel", "save", "delete", "detail"]);
 
 const draft = ref("");
 
@@ -54,16 +54,24 @@ function handleSave() {
 <template>
   <li class="task-item" :class="{ 'is-done': task.completed }">
     <template v-if="!editing">
-      <label class="task-main">
-        <input
-          type="checkbox"
-          :checked="task.completed"
-          :disabled="updating || deleting"
-          :aria-label="task.completed ? '标记为未完成' : '标记为已完成'"
-          @change="handleToggle"
-        />
-        <span class="task-title">{{ task.title }}</span>
-      </label>
+      <div class="task-main">
+        <label class="task-check">
+          <input
+            type="checkbox"
+            :checked="task.completed"
+            :disabled="updating || deleting"
+            :aria-label="task.completed ? '标记为未完成' : '标记为已完成'"
+            @change="handleToggle"
+          />
+        </label>
+        <button
+          type="button"
+          class="task-title"
+          @click="emit('detail', task)"
+        >
+          {{ task.title }}
+        </button>
+      </div>
 
       <div class="task-actions">
         <span
@@ -145,6 +153,11 @@ function handleSave() {
   gap: 12px;
   flex: 1;
   min-width: 0;
+}
+
+.task-check {
+  display: flex;
+  align-items: center;
   cursor: pointer;
 }
 
@@ -191,10 +204,26 @@ function handleSave() {
 
 .task-title {
   min-width: 0;
+  padding: 0;
+  font: inherit;
   font-size: 15px;
   line-height: 1.6;
   color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
   word-break: break-word;
+}
+
+.task-title:hover {
+  color: var(--apricot-deep);
+}
+
+.task-title:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .is-done .task-title {

@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 public class Task {
     private long id;
     private String  title;
+    private String  note;
     private boolean completed;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -23,6 +24,14 @@ public class Task {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
     }
 
     public boolean isCompleted() {

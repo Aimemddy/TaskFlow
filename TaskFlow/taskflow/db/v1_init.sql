@@ -12,6 +12,7 @@ USE taskflow;
 CREATE TABLE IF NOT EXISTS tasks (
     id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '任务 ID，自增主键',
     title       VARCHAR(200)    NOT NULL                COMMENT '任务标题，1~200 个字符',
+    note        VARCHAR(1000)   NOT NULL DEFAULT ''      COMMENT '任务备注，选填',
     completed   TINYINT(1)      NOT NULL DEFAULT 0      COMMENT '完成状态：0 未完成，1 已完成',
     created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',

@@ -15,6 +15,7 @@
 
 - 任务列表，按创建时间正序
 - 新建任务（只填标题）
+- 点击标题查看任务详情，详情中可填写备注
 - 勾选完成 / 取消完成
 - 修改标题（行内编辑）
 - 删除任务（二次确认）
@@ -37,18 +38,22 @@ java_development/
 │   │   │   ├── application.yml          # 公共配置（不含密码）
 │   │   │   └── application-local.yml.example
 │   │   ├── src/test/java/               # 单元 / 集成测试
-│   │   └── db/v1_init.sql               # 建库建表 + 示例数据
+│   │   └── db/
+│   │       ├── v1_init.sql              # 建库建表 + 示例数据
+│   │       └── v2_add_note.sql          # 已有库增加备注字段
 │   └── frontend/                        # 前端
 │       └── src/
 │           ├── App.vue                  # 应用外壳：只负责卡片容器
-│           ├── views/TaskListView.vue   # 页面：组合下面前四个组件
+│           ├── views/TaskListView.vue   # 页面：组合下方子组件
 │           ├── components/
 │           │   ├── TaskHeader.vue       # 标题与统计
 │           │   ├── TaskFilter.vue       # 全部 / 未完成 / 已完成
 │           │   ├── TaskList.vue         # 加载态 / 空态 / 列表
 │           │   ├── TaskForm.vue         # 新增任务
-│           │   └── TaskItem.vue         # 单条任务
+│           │   ├── TaskItem.vue         # 单条任务
+│           │   └── TaskDetail.vue       # 任务详情与备注
 │           ├── composables/useTasks.js  # 数据、校验、增删改查
+│           ├── utils/format.js          # 时间格式化
 │           └── api/taskApi.js           # 唯一的接口出口
 └── TaskFlow文档/docs/TaskFlow开发第一版/  # 需求规格 / 系统设计 / 数据库设计 / ER 图
 ```
@@ -75,6 +80,14 @@ source TaskFlow/taskflow/db/v1_init.sql
 ```
 
 脚本会创建 `taskflow` 库、`tasks` 表和 4 条示例数据。
+
+如果数据库已经执行过旧版 `v1_init.sql`，只需要再执行一次：
+
+```sql
+source TaskFlow/taskflow/db/v2_add_note.sql
+```
+
+它会为 `tasks` 表增加可选的 `note` 备注字段。
 
 ### 2. 配置数据库密码
 
@@ -128,6 +141,7 @@ mvn test
 | `POST` | `/api/tasks` | 创建，body `{"title":"..."}` | `201` + `Location` 头 |
 | `PUT` | `/api/tasks/{id}` | 改标题，body `{"title":"..."}` | `200` |
 | `PATCH` | `/api/tasks/{id}/status` | 改状态，body `{"completed":true}` | `200` |
+| `PATCH` | `/api/tasks/{id}/note` | 改备注，body `{"note":"..."}` | `200` |
 | `DELETE` | `/api/tasks/{id}` | 删除 | `204` |
 
 错误统一返回：
@@ -142,7 +156,7 @@ mvn test
 }
 ```
 
-标题规则：去首尾空白后 1~200 个字符。校验做三层 —— 前端即时提示、后端 `@Valid` + Service 复校验、数据库 `CHECK` 约束兜底。
+标题规则：去首尾空白后 1~200 个字符。备注为选填，最多 1000 个字符。标题由前端即时提示、后端 `@Valid` + Service 复校验、数据库 `CHECK` 约束兜底；备注由前端 `maxlength` + 后端校验保证长度。
 
 ## 设计文档
 
@@ -159,5 +173,6 @@ mvn test
 - 没有用户体系：单用户，无登录、无权限、无多租户隔离
 - 没有分页、搜索、自定义排序
 - 没有生产部署配置（前端 build 产物如何与后端同源托管尚未处理）
-- 没有 CI，没有数据库迁移工具（当前靠 `db/v1_init.sql` 手工执行）
+- 没有 CI，没有数据库迁移工具（当前靠 `db/v1_init.sql` 和 `db/v2_add_note.sql` 手工执行）
+- 三份设计文档仍是第一版基线，尚未补充 `note` 字段和 `/api/tasks/{id}/note` 接口；README 已同步当前实现
 - 前端只有一个页面，未引入 Vue Router / Pinia（页面用 `views/TaskListView.vue` 组织，状态集中在 `composables/useTasks.js`）

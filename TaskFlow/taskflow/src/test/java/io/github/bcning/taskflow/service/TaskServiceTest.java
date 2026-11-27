@@ -94,6 +94,32 @@ class TaskServiceTest {
 
     @Test
     @Transactional
+    void updateNote_shouldTrimNote() {
+        Task created = taskService.create("测试备注任务");
+
+        Task task = taskService.updateNote(created.getId(), "  备注内容  ");
+
+        assertEquals("备注内容", task.getNote());
+    }
+
+    @Test
+    void updateNote_shouldThrowWhenMissing() {
+        assertThrows(TaskNotFoundException.class,
+                () -> taskService.updateNote(999, "备注"));
+    }
+
+    @Test
+    @Transactional
+    void updateNote_shouldRejectTooLongNote() {
+        Task created = taskService.create("测试备注任务");
+        String tooLongNote = "a".repeat(1001);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> taskService.updateNote(created.getId(), tooLongNote));
+    }
+
+    @Test
+    @Transactional
     void delete_shouldRemoveTask() {
         Task task = taskService.create("待删除任务");
         long id = task.getId();

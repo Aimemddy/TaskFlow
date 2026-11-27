@@ -93,6 +93,19 @@ class TaskRepositoryTest {
 
     @Test
     @Transactional
+    void updateNote_shouldUpdateNote() {
+        long id = taskRepository.insert("测试备注任务");
+
+        int updated = taskRepository.updateNote(id, "这是任务备注");
+
+        Task after = taskRepository.findById(id).orElseThrow();
+
+        assertEquals(1, updated);
+        assertEquals("这是任务备注", after.getNote());
+    }
+
+    @Test
+    @Transactional
     void deleteById_shouldDeleteTask() {
         long id = taskRepository.insert("待删除任务");
 

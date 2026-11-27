@@ -1,6 +1,7 @@
 package io.github.bcning.taskflow.controller;
 
 import io.github.bcning.taskflow.dto.TaskCreateRequest;
+import io.github.bcning.taskflow.dto.TaskNoteRequest;
 import io.github.bcning.taskflow.dto.TaskStatusRequest;
 import io.github.bcning.taskflow.dto.TaskUpdateRequest;
 import io.github.bcning.taskflow.entity.Task;
@@ -61,6 +62,12 @@ public class TaskController {
     public Task updateStatus(@PathVariable long id,
                              @Valid @RequestBody TaskStatusRequest request) {
         return taskService.updateStatus(id, request.getCompleted());
+    }
+
+    @PatchMapping("/{id}/note")
+    public Task updateNote(@PathVariable long id,
+                           @Valid @RequestBody TaskNoteRequest request) {
+        return taskService.updateNote(id, request.getNote());
     }
 
     @DeleteMapping("/{id}")

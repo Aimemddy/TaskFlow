@@ -67,9 +67,28 @@ public class TaskService {
     }
 
     @Transactional
+    public Task updateNote(long id, String note) {
+        // 先确认任务存在，不存在时返回 404
+        findById(id);
+
+        taskRepository.updateNote(id, normalizeNote(note));
+
+        return findById(id);
+    }
+
+    @Transactional
     public void delete(long id) {
         findById(id);
         taskRepository.deleteById(id);
+    }
+
+    private String normalizeNote(String note) {
+        String normalized = note == null ? "" : note.trim();
+
+        if (normalized.length() > 1000) {
+            throw new IllegalArgumentException("任务备注长度不能超过 1000 个字符");
+        }
+        return normalized;
     }
 
     private String normalizeTitle(String title) {

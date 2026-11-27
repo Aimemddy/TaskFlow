@@ -3,14 +3,18 @@ package io.github.bcning.taskflow.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
 
@@ -61,6 +65,36 @@ public class GlobalExceptionHandler {
             HttpMessageNotReadableException ex, HttpServletRequest request) {
         log.warn("请求体解析失败: path={}", request.getRequestURI());
         return build(HttpStatus.BAD_REQUEST, "请求参数格式错误", request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        log.warn("请求方法不支持: path={}, method={}",
+                request.getRequestURI(), request.getMethod());
+        return build(HttpStatus.METHOD_NOT_ALLOWED, "请求方法不支持", request);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
+        log.warn("请求体类型不支持: path={}, contentType={}",
+                request.getRequestURI(), request.getContentType());
+        return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "请求体必须为 JSON", request);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResourceFound(
+            NoResourceFoundException ex, HttpServletRequest request) {
+        log.warn("资源不存在: path={}", request.getRequestURI());
+        return build(HttpStatus.NOT_FOUND, "请求的资源不存在", request);
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ErrorResponse> handleDataAccess(
+            DataAccessException ex, HttpServletRequest request) {
+        log.error("数据库访问异常: path=" + request.getRequestURI(), ex);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "数据访问失败，请稍后重试", request);
     }
 
     @ExceptionHandler(Exception.class)

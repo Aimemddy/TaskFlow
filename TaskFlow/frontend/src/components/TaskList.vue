@@ -36,7 +36,7 @@ defineProps({
   },
 });
 
-const emit = defineEmits(["toggle", "edit", "cancel", "save", "delete"]);
+const emit = defineEmits(["toggle", "edit", "cancel", "save", "delete", "detail"]);
 </script>
 
 <template>
@@ -65,6 +65,7 @@ const emit = defineEmits(["toggle", "edit", "cancel", "save", "delete"]);
         @cancel="emit('cancel')"
         @save="(t, title) => emit('save', t, title)"
         @delete="(t) => emit('delete', t)"
+        @detail="(t) => emit('detail', t)"
       />
     </ul>
   </section>

@@ -21,6 +21,7 @@ public class TaskRepository {
         Task task = new Task();
         task.setId(rs.getLong("id"));
         task.setTitle(rs.getString("title"));
+        task.setNote(rs.getString("note"));
         task.setCompleted(rs.getBoolean("completed"));
         task.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         task.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
@@ -33,7 +34,7 @@ public class TaskRepository {
 
     public List<Task> findAll() {
         String sql = """
-                SELECT id, title, completed, created_at, updated_at
+                SELECT id, title, note, completed, created_at, updated_at
                 FROM tasks
                 ORDER BY created_at ASC, id ASC
                 """;
@@ -42,7 +43,7 @@ public class TaskRepository {
 
     public Optional<Task> findById(long id) {
         String sql = """
-                SELECT id, title, completed, created_at, updated_at
+                SELECT id, title, note, completed, created_at, updated_at
                 FROM tasks
                 WHERE id = ?
                 """;
@@ -91,6 +92,15 @@ public class TaskRepository {
         return jdbcTemplate.update(sql, completed, id);
     }
 
+    public int updateNote(long id, String note) {
+        String sql = """
+                UPDATE tasks
+                SET note = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """;
+        return jdbcTemplate.update(sql, note, id);
+    }
+
     public int deleteById(long id) {
         String sql = """
                 DELETE FROM tasks
@@ -101,7 +111,7 @@ public class TaskRepository {
 
     public List<Task> findByCompleted(boolean completed) {
         String sql = """
-                SELECT id, title, completed, created_at, updated_at
+                SELECT id, title, note, completed, created_at, updated_at
                 FROM tasks
                 WHERE completed = ?
                 ORDER BY created_at ASC, id ASC

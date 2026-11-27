@@ -1,6 +1,8 @@
 <script setup>
 import { onMounted, ref } from "vue";
+import { getTaskById } from "../api/taskApi";
 import { useTasks } from "../composables/useTasks";
+import TaskDetail from "../components/TaskDetail.vue";
 import TaskFilter from "../components/TaskFilter.vue";
 import TaskForm from "../components/TaskForm.vue";
 import TaskHeader from "../components/TaskHeader.vue";
@@ -34,6 +36,48 @@ const {
 
 // 输入框内容属于表单自己的状态
 const newTitle = ref("");
+
+// 详情弹窗状态：先展示列表中的数据，再用详情接口刷新
+const detailTask = ref(null);
+const detailLoading = ref(false);
+const detailError = ref("");
+
+async function openDetail(task) {
+  detailTask.value = task;
+  detailLoading.value = true;
+  detailError.value = "";
+
+  try {
+    const response = await getTaskById(task.id);
+    // 用户可能已经关闭弹窗或切换到另一条任务
+    if (detailTask.value?.id === task.id) {
+      detailTask.value = response.data;
+    }
+  } catch (e) {
+    if (detailTask.value?.id === task.id) {
+      detailError.value =
+        e.response?.data?.message || "加载任务详情失败，请稍后重试";
+      console.error(e);
+    }
+  } finally {
+    if (detailTask.value?.id === task.id) {
+      detailLoading.value = false;
+    }
+  }
+}
+
+function closeDetail() {
+  detailTask.value = null;
+  detailLoading.value = false;
+  detailError.value = "";
+}
+
+function handleTaskUpdated(updated) {
+  tasks.value = tasks.value.map((task) =>
+    task.id === updated.id ? updated : task
+  );
+  detailTask.value = updated;
+}
 
 async function handleCreate() {
   const created = await create(newTitle.value);
@@ -74,11 +118,21 @@ onMounted(loadTasks);
     @cancel="cancelEdit"
     @save="saveTitle"
     @delete="remove"
+    @detail="openDetail"
   />
 
   <TaskForm v-model="newTitle" :creating="creating" @submit="handleCreate" />
 
   <p class="footnote">TaskFlow · 个人任务管理</p>
+
+  <TaskDetail
+    v-if="detailTask"
+    :task="detailTask"
+    :loading="detailLoading"
+    :error="detailError"
+    @updated="handleTaskUpdated"
+    @close="closeDetail"
+  />
 </template>
 
 <style scoped>
