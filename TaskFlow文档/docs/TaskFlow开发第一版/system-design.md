@@ -91,7 +91,7 @@ flowchart LR
 
 ---
 
-## 5. 前端初步目录结构
+## 5. 前端目录结构
 
 ```text
 frontend/
@@ -100,77 +100,88 @@ frontend/
 ├── vite.config.js              # Vite 配置，包含 /api 代理
 └── src/
     ├── main.js                 # 创建 Vue 应用并挂载
-    ├── App.vue                 # 根组件，负责整体布局
+    ├── App.vue                 # 应用外壳，只负责卡片容器
     ├── api/
-    │   └── taskApi.js          # 封装 Axios，集中定义 6 个任务接口
+    │   └── taskApi.js          # 封装 Axios，集中定义 7 个任务接口
     ├── views/
-    │   └── TaskListView.vue    # 任务列表页，组合表单、筛选和列表
+    │   └── TaskListView.vue    # 任务列表页，组合表单、筛选、列表和详情
     ├── components/
-    │   ├── TaskForm.vue        # 输入标题并触发创建
+    │   ├── TaskHeader.vue      # 标题与统计
     │   ├── TaskFilter.vue      # 全部 / 未完成 / 已完成切换
-    │   ├── TaskItem.vue        # 单条任务：勾选、编辑、删除
-    │   └── TaskDetail.vue      # 任务详情展示（可用弹窗或独立区域）
-    ├── styles/
-    │   └── main.css            # 全局基础样式
-    └── utils/
-        └── format.js           # 时间格式化等纯函数（可选）
+    │   ├── TaskList.vue        # 加载态 / 空态 / 列表容器
+    │   ├── TaskForm.vue        # 输入标题并触发创建
+    │   ├── TaskItem.vue        # 单条任务：勾选、编辑、删除、打开详情
+    │   └── TaskDetail.vue      # 任务详情弹窗与备注编辑
+    ├── composables/
+    │   └── useTasks.js         # 列表状态、校验、增删改查
+    ├── utils/
+    │   └── format.js           # 时间格式化等纯函数
+    └── style.css               # 全局基础样式
 ```
 
 | 目录/文件 | 职责 |
 | --- | --- |
 | `api/taskApi.js` | 唯一的接口调用出口，页面组件不直接写 `axios.get`，便于统一修改路径和错误处理 |
-| `views/` | 页面级组件，负责组织数据和子组件 |
+| `views/` | 页面级组件，负责组合数据和子组件 |
 | `components/` | 可复用的小组件，只通过 `props` 接收数据、通过事件向上通知 |
-| `utils/` | 与界面无关的纯函数，如把 `2026-10-28T10:15:30` 格式化为 `2026-10-28 10:15` |
-| `styles/` | 全局样式，组件内部样式使用 `<style scoped>` |
+| `composables/` | 可复用的状态逻辑，当前 `useTasks` 管理列表、筛选和增删改查 |
+| `utils/` | 与界面无关的纯函数，如把 `2026-10-28T10:15:30` 格式化为 `2026-10-28 10:15:30` |
+| `style.css` | 全局样式，组件内部样式使用 `<style scoped>` |
 
-> 第一版不引入 Vue Router 和 Pinia：只有一个主页面，用组件内状态即可；如果后续增加详情独立页面，再评估引入路由（待确认）。
+> 第一版不引入 Vue Router 和 Pinia：只有一个主页面，页面用 `views/TaskListView.vue` 组织，状态集中在 `composables/useTasks.js`。
 
 ### 5.1 前端状态设计（最小化）
 
-`TaskListView.vue` 中维护：
+`useTasks.js` 中维护：
 
 | 状态 | 类型 | 用途 |
 | --- | --- | --- |
 | `tasks` | 数组 | 当前列表数据 |
 | `status` | 字符串 | `all` / `active` / `completed`，默认 `all` |
 | `loading` | 布尔 | 是否正在请求 |
-| `errorMessage` | 字符串 | 统一错误提示 |
+| `error` | 字符串 | 统一错误提示 |
 | `editingId` | 数字或 `null` | 当前正在编辑标题的任务 |
+| `savingId` | 数字或 `null` | 当前正在保存标题的任务 |
+| `updatingId` | 数字或 `null` | 当前正在切换状态的任务 |
+| `deletingId` | 数字或 `null` | 当前正在删除的任务 |
+
+`TaskListView.vue` 额外维护详情弹窗状态：`detailTask`、`detailLoading`、`detailError`。
 
 ---
 
-## 6. 后端初步包结构
+## 6. 后端包结构
 
-基础包名暂定 `com.example.taskflow`（待确认）。
+基础包名：`io.github.bcning.taskflow`。
 
 ```text
-backend/
+TaskFlow/taskflow/
 ├── pom.xml
 └── src/main/
-    ├── java/com/example/taskflow/
-    │   ├── TaskFlowApplication.java        # 启动类
+    ├── java/io/github/bcning/taskflow/
+    │   ├── TaskflowApplication.java           # 启动类
     │   ├── controller/
-    │   │   └── TaskController.java         # 6 个 REST 接口
+    │   │   └── TaskController.java            # 7 个 REST 接口
     │   ├── service/
-    │   │   └── TaskService.java            # 业务规则与流程编排
+    │   │   └── TaskService.java               # 业务规则与流程编排
     │   ├── repository/
-    │   │   └── TaskRepository.java         # JdbcTemplate 与手写 SQL
+    │   │   └── TaskRepository.java            # JdbcTemplate 与手写 SQL
     │   ├── entity/
-    │   │   └── Task.java                   # 与 tasks 表对应的数据模型
+    │   │   └── Task.java                      # 与 tasks 表对应的数据模型
     │   ├── dto/
-    │   │   ├── TaskCreateRequest.java      # 创建请求体
-    │   │   ├── TaskUpdateRequest.java      # 修改标题请求体
-    │   │   ├── TaskStatusRequest.java      # 修改状态请求体
-    │   │   └── TaskResponse.java           # 统一响应对象
+    │   │   ├── TaskCreateRequest.java         # 创建请求体
+    │   │   ├── TaskUpdateRequest.java         # 修改标题请求体
+    │   │   ├── TaskStatusRequest.java         # 修改状态请求体
+    │   │   └── TaskNoteRequest.java           # 修改备注请求体
     │   └── exception/
-    │       ├── TaskNotFoundException.java  # 任务不存在
-    │       ├── ErrorResponse.java          # 统一错误结构
-    │       └── GlobalExceptionHandler.java # 全局异常处理
+    │       ├── TaskNotFoundException.java     # 任务不存在
+    │       ├── ErrorResponse.java             # 统一错误结构
+    │       └── GlobalExceptionHandler.java    # 全局异常处理
     └── resources/
-        ├── application.yml                 # 端口、数据源、日志配置
-        └── mapper/                         # 第一版不使用，预留
+        ├── application.yml                    # 公共配置，不含密码
+        └── application-local.yml.example      # 本地密码模板
 ```
+
+> 响应直接使用 `Task` 实体，没有单独的 `TaskResponse` 类；请求使用 DTO 做参数校验。
 
 | 包 | 职责 | 不该做的事 |
 | --- | --- | --- |
@@ -185,13 +196,13 @@ backend/
 
 ### 6.1 关于 DTO 的取舍
 
-Entity 直接作为响应对象也能跑通，但第一版仍保留轻量 DTO，原因：
+当前实现采用“请求 DTO + Entity 响应”：
 
 1. 创建请求不包含 `id` 和时间字段，用 DTO 可以明确接口契约；
-2. 后续增加字段时，不会因为表结构变化而意外改变接口返回；
-3. 代码量增加很少，收益明确。
+2. 后续增加字段时，请求校验集中在 DTO；
+3. 响应直接返回 `Task`，减少一层无实质差异的转换。
 
-> 如果实际编码时觉得 DTO 过多，可以合并为“请求 DTO + 响应 DTO”两个类，但字段命名和 JSON 结构必须保持不变（待确认）。
+> 如果后续需要隐藏字段或组合多个实体，再增加响应 DTO。
 
 ---
 
@@ -203,7 +214,7 @@ Entity 直接作为响应对象也能跑通，但第一版仍保留轻量 DTO，
 | --- | --- |
 | 基础路径 | 所有接口以 `/api` 开头 |
 | 数据格式 | 请求体与响应体均为 JSON，`Content-Type: application/json; charset=UTF-8` |
-| 字段命名 | JSON 使用小驼峰：`id`、`title`、`completed`、`createdAt`、`updatedAt` |
+| 字段命名 | JSON 使用小驼峰：`id`、`title`、`note`、`completed`、`createdAt`、`updatedAt` |
 | 时间格式 | ISO-8601 本地时间，无时区后缀，例如 `2026-10-28T10:15:30` |
 | 成功响应 | 直接返回任务对象或任务数组，不再额外包一层 `{ code, data }` |
 | 失败响应 | 统一错误结构（见 7.3） |
@@ -220,6 +231,7 @@ Entity 直接作为响应对象也能跑通，但第一版仍保留轻量 DTO，
 {
   "id": 3,
   "title": "复习 MySQL 索引",
+  "note": "",
   "completed": false,
   "createdAt": "2026-10-28T10:15:30",
   "updatedAt": "2026-10-28T10:15:30"
@@ -233,6 +245,7 @@ Entity 直接作为响应对象也能跑通，但第一版仍保留轻量 DTO，
   {
     "id": 3,
     "title": "复习 MySQL 索引",
+    "note": "",
     "completed": false,
     "createdAt": "2026-10-28T10:15:30",
     "updatedAt": "2026-10-28T10:15:30"
@@ -240,6 +253,7 @@ Entity 直接作为响应对象也能跑通，但第一版仍保留轻量 DTO，
   {
     "id": 2,
     "title": "完成 TaskFlow 需求文档",
+    "note": "补充验收记录",
     "completed": true,
     "createdAt": "2026-10-27T20:05:00",
     "updatedAt": "2026-10-28T09:00:00"
@@ -288,7 +302,7 @@ sequenceDiagram
     Repo->>DB: SELECT id, title, completed, created_at, updated_at FROM tasks ORDER BY created_at ASC, id ASC
     DB-->>Repo: ResultSet
     Repo-->>Svc: Task 对象
-    Svc-->>Ctrl: TaskResponse 对象
+    Svc-->>Ctrl: Task 对象
     Ctrl-->>Api: 200 OK + JSON 数组
     Api-->>Page: 返回数组
     Page->>Page: 更新 tasks，渲染列表
@@ -330,7 +344,7 @@ sequenceDiagram
     Repo->>DB: SELECT ... FROM tasks WHERE id = 3
     DB-->>Repo: 完整记录（含 created_at、updated_at）
     Repo-->>Svc: Task
-    Svc-->>Ctrl: TaskResponse
+    Svc-->>Ctrl: Task
     Ctrl-->>Api: 201 Created + Location: /api/tasks/3 + JSON
     Api-->>Page: 返回新任务对象
     Page->>Page: 将新任务追加到 tasks 数组末尾并清空输入框
@@ -369,7 +383,7 @@ flowchart TD
 - `all`：`SELECT ... FROM tasks ORDER BY created_at ASC, id ASC`
 - `active`：追加 `WHERE completed = 0`
 - `completed`：追加 `WHERE completed = 1`
-- 三种情况共用一个 `TaskResponse` 映射逻辑。
+- 三种情况共用一个 `Task` 映射逻辑。
 
 ### 8.3 修改任务标题
 
@@ -391,7 +405,7 @@ flowchart TD
 
 ### 8.4 修改任务完成状态
 
-1. 用户勾选复选框，前端先做乐观更新（立即改变样式），同时调用 `PATCH /api/tasks/{id}/status`，请求体 `{ "completed": true }`。
+1. 用户勾选复选框，前端调用 `PATCH /api/tasks/{id}/status`，请求体 `{ "completed": true }`，请求期间禁用该行操作。
 2. Service 校验任务存在，Repository 执行：
 
    ```sql
@@ -400,10 +414,10 @@ flowchart TD
    WHERE id = ?
    ```
 
-3. 成功返回 `200` 和最新任务对象；前端用返回值校正本地状态。
-4. 失败时前端回滚勾选状态并提示错误。
+3. 成功返回 `200` 和最新任务对象；前端用返回值更新列表中对应项。
+4. 失败时前端把勾选状态恢复为原值，并提示错误。
 
-> 第一版允许“乐观更新”，实现简单且体验流畅；如果觉得回滚逻辑麻烦，也可以改为“等接口成功后再更新界面”，两种都可接受（待确认）。
+> 当前采用“接口成功后再更新列表数据”的方式；复选框的浏览器原生勾选会立即变化，失败时再回滚。
 
 ### 8.5 删除任务
 
@@ -425,6 +439,22 @@ flowchart TD
     H --> I["前端移除列表项"]
 ```
 
+### 8.6 修改任务备注
+
+1. 用户在详情弹窗中编辑备注文本，点击“保存备注”。
+2. 前端调用 `PATCH /api/tasks/{id}/note`，请求体 `{ "note": "..." }`。
+3. Service 先确认任务存在，执行 `trim` 并校验长度不超过 1000。
+4. Repository 执行：
+
+   ```sql
+   UPDATE tasks
+   SET note = ?, updated_at = CURRENT_TIMESTAMP
+   WHERE id = ?
+   ```
+
+5. 成功返回 `200` 和完整任务对象；前端更新详情和列表中的对应项。
+6. 备注为空是允许的，表示清空备注。
+
 ---
 
 ## 9. 接口设计
@@ -439,6 +469,7 @@ flowchart TD
 | API-04 | `PUT /api/tasks/{id}` | 修改标题，请求体 `{ "title": "..." }` | `200` + 任务对象 |
 | API-05 | `PATCH /api/tasks/{id}/status` | 修改状态，请求体 `{ "completed": true }` | `200` + 任务对象 |
 | API-06 | `DELETE /api/tasks/{id}` | 删除任务 | `204`，无响应体 |
+| API-07 | `PATCH /api/tasks/{id}/note` | 修改备注，请求体 `{ "note": "..." }` | `200` + 任务对象 |
 
 补充说明：
 
@@ -446,7 +477,7 @@ flowchart TD
 - 路径参数 `id` 必须为正整数。
 - 每个接口的完整请求与响应示例见 9.2。
 
-> 编号 API-01～API-06 与 `requirements.md` 中的 FR-01～FR-07 对应关系见 9.4。
+> 编号 API-01～API-07 与 `requirements.md` 中的 FR-01～FR-08 对应关系见 9.4。
 
 ### 9.2 接口详情
 
@@ -489,6 +520,7 @@ Content-Type: application/json
 {
   "id": 3,
   "title": "复习 MySQL 索引",
+  "note": "",
   "completed": false,
   "createdAt": "2026-10-28T10:15:30",
   "updatedAt": "2026-10-28T10:15:30"
@@ -534,6 +566,20 @@ DELETE /api/tasks/3 HTTP/1.1
 - 成功 `204 No Content`，无响应体。
 - 不存在 `404`。
 
+#### API-07 修改备注
+
+```http
+PATCH /api/tasks/3/note HTTP/1.1
+Content-Type: application/json
+
+{ "note": "补充任务背景和注意事项" }
+```
+
+- 成功 `200`，返回完整任务对象。
+- `note` 可以为空字符串，表示清空备注。
+- 超过 1000 个字符返回 `400`。
+- 任务不存在返回 `404`。
+
 ### 9.3 状态码约定
 
 | 状态码 | 使用场景 | 是否带响应体 |
@@ -558,6 +604,7 @@ DELETE /api/tasks/3 HTTP/1.1
 | FR-05 修改状态 | API-05 `/api/tasks/{id}/status` | PATCH |
 | FR-06 删除任务 | API-06 `/api/tasks/{id}` | DELETE |
 | FR-07 状态筛选 | API-01 `/api/tasks?status=...` | GET |
+| FR-08 修改备注 | API-07 `/api/tasks/{id}/note` | PATCH |
 
 ---
 
@@ -579,8 +626,8 @@ DELETE /api/tasks/3 HTTP/1.1
 | 异常 | 状态码 | `message` 示例 |
 | --- | --- | --- |
 | `MethodArgumentNotValidException`（`@Valid` 失败） | 400 | 任务标题不能为空 |
-| `ConstraintViolationException`（路径/查询参数校验失败） | 400 | 任务 ID 必须为正整数 |
-| `HttpMessageNotReadableException`（JSON 格式错误） | 400 | 请求体格式不正确 |
+| `MethodArgumentTypeMismatchException`（路径参数类型错误） | 400 | 任务 ID 必须为正整数 |
+| `HttpMessageNotReadableException`（JSON 格式错误） | 400 | 请求参数格式错误 |
 | 自定义 `InvalidStatusException` 或 `IllegalArgumentException` | 400 | status 只能是 all、active 或 completed |
 | `TaskNotFoundException` | 404 | 任务不存在 |
 | `NoHandlerFoundException` / `NoResourceFoundException` | 404 | 请求的接口不存在 |
@@ -611,7 +658,7 @@ DELETE /api/tasks/3 HTTP/1.1
 | 2 | 创建 Spring Boot 工程，配置数据源，跑通启动 | 访问一个测试接口返回 `200` |
 | 3 | 实现 Entity + Repository + Service + `GET /api/tasks` | 浏览器/Postman 能看到数据库中的任务 |
 | 4 | 实现 `POST /api/tasks`，处理自增主键和时间 | 创建后数据库有记录 |
-| 5 | 实现 `GET /{id}`、`PUT /{id}`、`PATCH /{id}/status`、`DELETE /{id}` | 6 个接口均可用 |
+| 5 | 实现 `GET /{id}`、`PUT /{id}`、`PATCH /{id}/status`、`PATCH /{id}/note`、`DELETE /{id}` | 7 个接口均可用 |
 | 6 | 加入参数校验与全局异常处理 | 各类错误返回预期状态码 |
 | 7 | 创建 Vue 工程，实现列表加载和基础布局 | 页面能显示后端数据 |
 | 8 | 实现创建、勾选、编辑、删除交互 | 页面可完成全部操作 |
@@ -643,12 +690,12 @@ DELETE /api/tasks/3 HTTP/1.1
 | 编号 | 事项 | 备选方案 | 当前倾向 | 影响范围 |
 | --- | --- | --- | --- | --- |
 | D-01 | MySQL 版本与排序规则 | 8.0 + `utf8mb4_0900_ai_ci`；或 5.7 + `utf8mb4_general_ci` | 8.0 | 建表 SQL、`CHECK` 约束 |
-| D-02 | 后端基础包名 | `com.example.taskflow` 或其他 | `com.example.taskflow` | 全部 Java 文件路径 |
+| D-02 | 后端基础包名 | `com.example.taskflow` 或其他 | 已确定为 `io.github.bcning.taskflow` | 全部 Java 文件路径 |
 | D-03 | 前端访问后端方式 | Vite 代理 `/api`；或后端配置 CORS | Vite 代理 | `vite.config.js`、是否写 CORS 配置 |
 | D-04 | 端口 | 前端 5173、后端 8080 | 保持默认 | 代理配置、README |
-| D-05 | 是否保留独立 DTO 层 | 保留 4 个 DTO；或 Entity 直接作为响应 | 保留，至少保留请求 DTO | 代码量、接口稳定性 |
+| D-05 | 是否保留独立 DTO 层 | 保留请求 DTO；响应直接使用 Entity | 请求 DTO + Entity 响应 | 代码量、接口稳定性 |
 | D-06 | 时间存储与时区 | 数据库 `DATETIME` 存本地时间；或 `TIMESTAMP` + UTC | `DATETIME`，统一 `Asia/Shanghai` | 时间显示、跨时区（当前无） |
-| D-07 | 修改状态是否采用乐观更新 | 先改 UI 再请求；或等请求成功再改 | 乐观更新 + 失败回滚 | 前端交互实现 |
+| D-07 | 修改状态是否采用乐观更新 | 先改 UI 再请求；或等请求成功再改 | 接口成功后更新列表，失败回滚勾选 | 前端交互实现 |
 | D-08 | 创建成功后是否重新拉取列表 | 插入返回值；或重新请求列表 | 插入返回值 | 请求次数、实现复杂度 |
 | D-09 | 是否引入 Vue Router / Pinia | 第一版不引入；或提前引入 | 不引入 | 前端目录与状态管理 |
 | D-10 | 前端是否使用 UI 组件库 | 原生 CSS；或 Element Plus | 待确认 | 依赖、学习成本、页面样式 |

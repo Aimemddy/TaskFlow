@@ -174,5 +174,4 @@ mvn test
 - 没有分页、搜索、自定义排序
 - 没有生产部署配置（前端 build 产物如何与后端同源托管尚未处理）
 - 没有 CI，没有数据库迁移工具（当前靠 `db/v1_init.sql` 和 `db/v2_add_note.sql` 手工执行）
-- 三份设计文档仍是第一版基线，尚未补充 `note` 字段和 `/api/tasks/{id}/note` 接口；README 已同步当前实现
 - 前端只有一个页面，未引入 Vue Router / Pinia（页面用 `views/TaskListView.vue` 组织，状态集中在 `composables/useTasks.js`）

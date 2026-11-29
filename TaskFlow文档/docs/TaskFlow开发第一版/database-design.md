@@ -71,6 +71,7 @@
 | --- | --- | --- | --- |
 | `id` | `BIGINT UNSIGNED` | 主键，`AUTO_INCREMENT`，非空 | 任务唯一标识 |
 | `title` | `VARCHAR(200)` | 非空，无默认值，长度 1～200 字符 | 任务标题 |
+| `note` | `VARCHAR(1000)` | 非空，默认空字符串，长度 0～1000 字符 | 任务备注，选填 |
 | `completed` | `TINYINT(1)` | 非空，默认 `0`，取值只能是 `0` 或 `1` | 完成状态：`0` 未完成，`1` 已完成 |
 | `created_at` | `DATETIME` | 非空，默认 `CURRENT_TIMESTAMP`，创建后不再修改 | 创建时间 |
 | `updated_at` | `DATETIME` | 非空，默认 `CURRENT_TIMESTAMP`，修改时刷新 | 最后修改时间 |
@@ -81,6 +82,7 @@
 | --- | --- | --- | --- |
 | `id` | `BIGINT UNSIGNED` | `Long` / `id` | `BIGINT UNSIGNED` 最大值理论上超出 `Long` 范围，但自增远达不到，实际安全 |
 | `title` | `VARCHAR(200)` | `String` / `title` | 保存 `trim` 后的值 |
+| `note` | `VARCHAR(1000)` | `String` / `note` | 选填，保存 `trim` 后的值，默认空字符串 |
 | `completed` | `TINYINT(1)` | `boolean` / `completed` | JDBC 用 `getBoolean` 读取，`0 → false`，`1 → true` |
 | `created_at` | `DATETIME` | `LocalDateTime` / `createdAt` | 只读，由数据库写入 |
 | `updated_at` | `DATETIME` | `LocalDateTime` / `updatedAt` | 只读，由数据库写入 |
@@ -100,6 +102,13 @@
 - `VARCHAR(200)` 在 MySQL 中按**字符**计数（不是字节），中文标题也按字符计算，与需求“200 个字符”一致。
 - 不设默认值，因为空标题没有业务意义；由 `NOT NULL` + `CHECK` 双重保证。
 - 保存前由后端 `trim`，避免出现首尾空格导致的“看起来一样却不等”的问题。
+
+**`note`**
+
+- 用来补充任务背景、验收标准或注意事项，属于选填字段。
+- `VARCHAR(1000)`，默认空字符串，避免列表和详情出现 `null` 判断。
+- 后端保存前执行 `trim`，并校验长度不超过 1000。
+- 列表接口和详情接口都会返回该字段，详情弹窗负责展示和编辑。
 
 **`completed`**
 
@@ -161,6 +170,7 @@
 | BR-01 | 标题不能为空 | `@NotBlank` + Service `trim` 后判空 | `NOT NULL` + `CHECK` |
 | BR-02 | 标题 ≤ 200 字符 | `@Size(max = 200)` + Service 复查 | `VARCHAR(200)` + `CHECK` |
 | BR-03 | 标题去空白 | Service `trim()` | 无（由后端保证写入值） |
+| BR-03N | 备注长度 ≤ 1000 | `@Size(max = 1000)` + Service 复查 | `VARCHAR(1000)` |
 | BR-05 | 新任务默认未完成 | 忽略请求中的 `completed`，固定 `false` | `DEFAULT 0` |
 | BR-07 | 修改时更新 `updated_at` | `UPDATE` 中显式赋值 | `ON UPDATE CURRENT_TIMESTAMP` |
 | BR-11 | 状态只有两种取值 | Java `boolean` 类型保证 | `CHECK (completed IN (0, 1))` |
@@ -185,6 +195,7 @@ USE taskflow;
 CREATE TABLE IF NOT EXISTS tasks (
     id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '任务 ID，自增主键',
     title       VARCHAR(200)    NOT NULL                COMMENT '任务标题，1~200 个字符',
+    note        VARCHAR(1000)   NOT NULL DEFAULT ''      COMMENT '任务备注，选填',
     completed   TINYINT(1)      NOT NULL DEFAULT 0      COMMENT '完成状态：0 未完成，1 已完成',
     created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
@@ -215,6 +226,7 @@ SHOW INDEX FROM tasks;
 预期：
 
 - `id` 为 `PRI`，`Extra` 为 `auto_increment`。
+- `note` 默认值为空字符串，长度上限 1000。
 - `completed` 默认值为 `0`。
 - `created_at`、`updated_at` 默认值为 `CURRENT_TIMESTAMP`。
 - 存在 `idx_tasks_completed`、`idx_tasks_created_at` 两个索引。
@@ -363,7 +375,7 @@ mysql -u taskflow_user -p -e "USE taskflow; SHOW TABLES; SELECT COUNT(*) FROM ta
 | Q-03 | 数据库名、用户名、密码 | 库名 `taskflow`；应用账号待建；密码本地配置 | 建库脚本与 `application.yml` |
 | Q-04 | 是否需要毫秒级时间精度 | 第一版精确到秒 | 若需要改为 `DATETIME(3)`，接口格式也要带毫秒 |
 | Q-05 | 是否需要软删除字段 `deleted` | 不需要 | 若需要，所有查询需加 `deleted = 0`，接口删除逻辑改为更新 |
-| Q-06 | 是否需要扩展字段（描述、截止日期、优先级） | 第一版不需要 | 影响表结构、Entity、DTO 和页面 |
+| Q-06 | 是否需要扩展字段（备注、截止日期、优先级） | 备注 `note` 已增加；截止日期、优先级等仍不需要 | 影响表结构、Entity、DTO 和页面 |
 | Q-07 | 标题长度按字符还是字节 | 按字符，`VARCHAR(200)` | 中文场景下按字符更符合直觉，emoji 计数需实测 |
 | Q-08 | 是否保留 `CHECK` 约束 | 保留，作为兜底 | 某些云数据库或旧版本可能不支持，需要时可删除 |
 | Q-09 | 是否需要初始化脚本自动化 | 第一版手工执行 SQL | 后续可用 Flyway 等工具管理（本版不引入） |
@@ -385,6 +397,7 @@ USE taskflow;
 CREATE TABLE IF NOT EXISTS tasks (
     id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '任务 ID，自增主键',
     title       VARCHAR(200)    NOT NULL                COMMENT '任务标题，1~200 个字符',
+    note        VARCHAR(1000)   NOT NULL DEFAULT ''      COMMENT '任务备注，选填',
     completed   TINYINT(1)      NOT NULL DEFAULT 0      COMMENT '完成状态：0 未完成，1 已完成',
     created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
@@ -411,6 +424,7 @@ INSERT INTO tasks (title, completed, created_at, updated_at) VALUES
 | --- | --- | --- |
 | `id` | BR-08 | 所有接口的路径参数或响应字段 |
 | `title` | BR-01、BR-02、BR-03、BR-04 | POST / PUT 请求体；全部响应 |
+| `note` | FR-08 | PATCH /note 请求体；全部响应 |
 | `completed` | BR-05、BR-11 | PATCH 请求体；全部响应 |
 | `created_at` | BR-06 | 全部响应（`createdAt`） |
 | `updated_at` | BR-07 | 全部响应（`updatedAt`） |
