@@ -355,5 +355,10 @@ function handleSave() {
   .task-edit {
     flex-wrap: wrap;
   }
+
+  /* 手机端把空间让给任务标题，状态仍可通过勾选框判断 */
+  .status {
+    display: none;
+  }
 }
 </style>
