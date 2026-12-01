@@ -21,9 +21,12 @@ defineProps({
 
 <template>
   <header class="app-header">
-    <p class="eyebrow">Personal tasks</p>
-    <h1>TaskFlow</h1>
-    <p class="subtitle">把今天要做的事，安静地放在这里。</p>
+    <div class="brand">
+      <p class="eyebrow">Personal tasks</p>
+      <h1>TaskFlow</h1>
+      <p class="subtitle">把今天要做的事，安静地放在这里。</p>
+    </div>
+
     <p v-if="!loading && !error" class="summary">
       共 {{ total }} 条
       <span class="summary-dot">·</span>
@@ -34,7 +37,15 @@ defineProps({
 
 <style scoped>
 .app-header {
-  text-align: left; /* 标题区整体左对齐，与卡片左边缘形成稳定基线 */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  text-align: left;
+}
+
+.brand {
+  min-width: 0;
 }
 
 /* 眉题：小字号 + 大字距 + 全大写，杂志式分类标签 */
@@ -83,6 +94,20 @@ h1 {
 
 .summary-dot {
   color: var(--line-strong); /* 分隔圆点用更深的线色，弱于文字但可辨识 */
+}
+
+@media (min-width: 961px) {
+  .app-header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .summary {
+    flex: 0 0 auto;
+    margin: 0 0 4px;
+  }
 }
 
 @media (max-width: 560px) {

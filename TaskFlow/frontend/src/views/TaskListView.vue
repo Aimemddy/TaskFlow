@@ -91,39 +91,56 @@ onMounted(loadTasks);
 </script>
 
 <template>
-  <TaskHeader
-    :total="tasks.length"
-    :pending="pendingCount"
-    :loading="loading"
-    :error="error"
-  />
+  <div class="workspace">
+    <TaskHeader
+      class="header"
+      :total="tasks.length"
+      :pending="pendingCount"
+      :loading="loading"
+      :error="error"
+    />
 
-  <TaskFilter :status="status" :options="filterOptions" @change="changeFilter" />
+    <TaskFilter
+      class="filter"
+      :status="status"
+      :options="filterOptions"
+      @change="changeFilter"
+    />
 
-  <p v-if="error" class="error" role="alert">
-    {{ error }}
-  </p>
+    <section class="content">
+      <p v-if="error" class="error" role="alert">
+        {{ error }}
+      </p>
 
-  <TaskList
-    :tasks="tasks"
-    :loading="loading"
-    :error="error"
-    :status="status"
-    :editing-id="editingId"
-    :saving-id="savingId"
-    :updating-id="updatingId"
-    :deleting-id="deletingId"
-    @toggle="toggle"
-    @edit="startEdit"
-    @cancel="cancelEdit"
-    @save="saveTitle"
-    @delete="remove"
-    @detail="openDetail"
-  />
+      <TaskList
+        :tasks="tasks"
+        :loading="loading"
+        :error="error"
+        :status="status"
+        :editing-id="editingId"
+        :saving-id="savingId"
+        :updating-id="updatingId"
+        :deleting-id="deletingId"
+        @toggle="toggle"
+        @edit="startEdit"
+        @cancel="cancelEdit"
+        @save="saveTitle"
+        @delete="remove"
+        @detail="openDetail"
+      />
+    </section>
 
-  <TaskForm v-model="newTitle" :creating="creating" @submit="handleCreate" />
+    <aside class="sidebar">
+      <div class="sidebar-heading">
+        <p class="sidebar-eyebrow">Capture</p>
+        <h2>新建任务</h2>
+      </div>
 
-  <p class="footnote">TaskFlow · 个人任务管理</p>
+      <TaskForm v-model="newTitle" :creating="creating" @submit="handleCreate" />
+
+      <p class="footnote">TaskFlow · 个人任务管理</p>
+    </aside>
+  </div>
 
   <TaskDetail
     v-if="detailTask"
@@ -136,6 +153,142 @@ onMounted(loadTasks);
 </template>
 
 <style scoped>
+/* 默认单列：与手机端原有阅读顺序保持一致 */
+.workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+.header {
+  order: 1;
+  min-width: 0;
+}
+
+.filter {
+  order: 2;
+  min-width: 0;
+  width: 100%;
+}
+
+.content {
+  order: 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+.sidebar {
+  order: 4;
+  min-width: 0;
+  width: 100%;
+}
+
+.content :deep(.list-area),
+.content :deep(.task-list),
+.content :deep(.task-item) {
+  min-width: 0;
+  width: 100%;
+}
+
+.sidebar-heading {
+  display: none;
+}
+
+/* PC 端：顶部品牌区 + 左侧工具区 + 右侧宽列表 */
+@media (min-width: 961px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    grid-template-areas:
+      "header header"
+      "filter content"
+      "sidebar content";
+    gap: 20px 32px;
+    align-items: start;
+  }
+
+  .header {
+    grid-area: header;
+    order: initial;
+  }
+
+  .filter {
+    grid-area: filter;
+    order: initial;
+  }
+
+  .content {
+    grid-area: content;
+    order: initial;
+    gap: 16px;
+  }
+
+  .sidebar {
+    grid-area: sidebar;
+    order: initial;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px;
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+  }
+
+  .sidebar-heading {
+    display: block;
+    padding-bottom: 2px;
+  }
+
+  .sidebar-eyebrow {
+    margin: 0 0 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--apricot-deep);
+  }
+
+  .sidebar-heading h2 {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .workspace :deep(.filters) {
+    margin-top: 0;
+  }
+
+  .content :deep(.list-area) {
+    margin-top: 0;
+  }
+
+  .content .error {
+    margin: 0;
+  }
+
+  .sidebar :deep(.task-form) {
+    flex-direction: column;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .sidebar :deep(.task-form input),
+  .sidebar :deep(.task-form button) {
+    width: 100%;
+  }
+
+  .footnote {
+    margin-top: 0;
+  }
+}
+
 /* 错误条：低饱和砖红配色，避免刺眼 */
 .error {
   margin: 20px 0 0; /* 上方 20px，与筛选区拉开 */
