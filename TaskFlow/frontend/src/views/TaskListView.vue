@@ -309,4 +309,11 @@ onMounted(loadTasks);
   color: #b3a69b; /* 低对比浅色，刻意“弱化” */
   text-align: center; /* 居中，收束整张卡片 */
 }
+
+/* 手机端隐藏筛选行，列表直接展示全部任务，减少横向拥挤 */
+@media (max-width: 560px) {
+  .filter {
+    display: none;
+  }
+}
 </style>
