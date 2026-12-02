@@ -25,6 +25,7 @@
 
 ```text
 java_development/
+├── build-jar.ps1                        # 一键构建前后端合一的单 jar
 ├── TaskFlow/
 │   ├── taskflow/                        # 后端
 │   │   ├── src/main/java/io/github/bcning/taskflow/
@@ -123,7 +124,31 @@ npm run dev
 
 打开 <http://localhost:5173>。Vite 已把 `/api` 代理到 `8080`，开发阶段不需要额外配置跨域。
 
-### 5. 跑测试
+### 5. 打包成单 jar（可选）
+
+开发时前后端分离；如果要打成**一个 jar** 直接运行，在仓库根目录执行：
+
+```powershell
+.\build-jar.ps1
+```
+
+脚本会先 `npm run build`，再由 Maven 在打包阶段把 `frontend/dist` 复制进 jar 的静态资源目录。产物在：
+
+```text
+TaskFlow/taskflow/target/taskflow-0.0.1-SNAPSHOT.jar
+```
+
+运行时指定一个不冲突的端口，例如：
+
+```powershell
+java -jar TaskFlow\taskflow\target\taskflow-0.0.1-SNAPSHOT.jar --server.port=8081
+```
+
+浏览器打开 <http://localhost:8081>。此时页面和 `/api` 由同一个 Spring Boot 服务提供，前端请求路径 `/api/` 是相对路径，不需要 Vite 代理。
+
+> 打包前不需要手动复制 `dist`；如果 jar 里残留旧资源，停止运行中的后端后执行 `mvn clean package` 再打一次即可。
+
+### 6. 跑测试
 
 ```powershell
 cd TaskFlow\taskflow
@@ -172,6 +197,6 @@ mvn test
 
 - 没有用户体系：单用户，无登录、无权限、无多租户隔离
 - 没有分页、搜索、自定义排序
-- 没有生产部署配置（前端 build 产物如何与后端同源托管尚未处理）
+- 已支持前端 `dist` 与后端打成单 jar 本地运行；公网部署仍需认证、HTTPS、生产 profile
 - 没有 CI，没有数据库迁移工具（当前靠 `db/v1_init.sql` 和 `db/v2_add_note.sql` 手工执行）
 - 前端只有一个页面，未引入 Vue Router / Pinia（页面用 `views/TaskListView.vue` 组织，状态集中在 `composables/useTasks.js`）
